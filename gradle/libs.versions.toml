@@ -13,7 +13,7 @@ okhttp = "5.2.1"
 okio = "3.16.2"
 tink = "1.17.0"
 # Shared ProGeo library (own repository, GitHub Packages): see README.
-progeoCore = "2.0.0"
+progeoCore = "2.2.0"
 # The Lifecycle and Navigation of Compose Multiplatform 1.9.3.
 lifecycleMultiplatform = "2.9.6"
 navigationMultiplatform = "2.9.1"
