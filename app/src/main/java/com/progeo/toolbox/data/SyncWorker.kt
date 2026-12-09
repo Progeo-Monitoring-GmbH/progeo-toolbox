@@ -19,11 +19,13 @@ class SyncWorker(context: Context, params: WorkerParameters) : CoroutineWorker(c
         if (graph.flash.isActive || graph.m5.isActive) return Result.retry()
         // Routers: send what waited for the network (passwords, backups, reports).
         val routersSent = graph.routerSync.flush()
+        // Photos of installations that waited for the network.
+        val photosSent = graph.photoSync.flush()
         // What staff assigned in the meantime (offline/logged out: nothing to do, no retry).
         graph.assigned.check()
         val lua = graph.sync.sync().isSuccess
         val m5 = graph.syncM5().isSuccess
-        return if (lua && m5 && routersSent) Result.success() else Result.retry()
+        return if (lua && m5 && routersSent && photosSent) Result.success() else Result.retry()
     }
 
     companion object {

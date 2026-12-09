@@ -18,6 +18,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CloudSync
 import androidx.compose.material.icons.filled.Keyboard
 import androidx.compose.material.icons.filled.Link
+import androidx.compose.material.icons.filled.PhotoCamera
 import androidx.compose.material.icons.filled.QrCodeScanner
 import androidx.compose.material.icons.filled.Router
 import androidx.compose.material3.AlertDialog
@@ -60,7 +61,7 @@ import com.progeo.teltonika.label.RouterLabels
  * new); the box code or the serial barcode opens a router the backend already knows.
  */
 @Composable
-fun RoutersScreen(onOpen: () -> Unit) {
+fun RoutersScreen(onOpen: () -> Unit, onPhotos: (serial: String) -> Unit) {
     val graph = LocalAppGraph.current
     val routers by graph.routerStore.routers.collectAsState()
     val outbox by graph.routerStore.outbox.collectAsState()
@@ -239,6 +240,9 @@ fun RoutersScreen(onOpen: () -> Unit) {
                     if (outbox.any { it.serial == r.serial }) {
                         Text(tr("not on the server yet", "noch nicht auf dem Server"), style = MaterialTheme.typography.labelMedium, color = StatusColors.warn)
                     }
+                }
+                IconButton(onClick = { onPhotos(r.serial) }) {
+                    Icon(Icons.Default.PhotoCamera, contentDescription = tr("Photos of this router", "Fotos dieses Routers"))
                 }
                 if (wifi != null) {
                     IconButton(onClick = { linkWifi = wifi }) {

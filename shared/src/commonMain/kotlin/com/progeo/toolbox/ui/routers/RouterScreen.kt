@@ -20,6 +20,7 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.ErrorOutline
+import androidx.compose.material.icons.filled.PhotoCamera
 import androidx.compose.material.icons.automirrored.filled.HelpOutline
 import androidx.compose.material.icons.filled.RadioButtonUnchecked
 import androidx.compose.material.icons.filled.Refresh
@@ -81,7 +82,7 @@ private const val PERMISSION_CREDENTIALS = "module_routers_credentials"
 
 /** One router: connecting, the setup checklist and its status. */
 @Composable
-fun RouterScreen(onBack: () -> Unit, onAntenna: () -> Unit, onWifi: () -> Unit) {
+fun RouterScreen(onBack: () -> Unit, onAntenna: () -> Unit, onWifi: () -> Unit, onPhotos: (serial: String) -> Unit) {
     val graph = LocalAppGraph.current
     val controller = graph.router
     val s by controller.state.collectAsState()
@@ -118,6 +119,11 @@ fun RouterScreen(onBack: () -> Unit, onAntenna: () -> Unit, onWifi: () -> Unit) 
             Column(Modifier.weight(1f)) {
                 Text(s.device?.modelName ?: record?.model ?: "Router", style = MaterialTheme.typography.titleMedium)
                 Text(s.serial ?: "", style = MaterialTheme.typography.bodySmall)
+            }
+            s.serial?.let { serial ->
+                IconButton(onClick = { onPhotos(serial) }) {
+                    Icon(Icons.Default.PhotoCamera, contentDescription = tr("Photos of this router", "Fotos dieses Routers"))
+                }
             }
             IconButton(onClick = { if (s.busy != null) confirmClose = true else controller.close() }) {
                 Icon(Icons.Default.Close, contentDescription = tr("Close session", "Sitzung schließen"))

@@ -36,6 +36,8 @@ import com.progeo.toolbox.ui.home.HomeScreen
 import com.progeo.toolbox.ui.m5.M5ProfileScreen
 import com.progeo.toolbox.ui.m5.M5ReadScreen
 import com.progeo.toolbox.ui.monitor.MonitorScreen
+import com.progeo.toolbox.ui.photos.PhotoSubject
+import com.progeo.toolbox.ui.photos.PhotosScreen
 import com.progeo.toolbox.ui.profiles.ProfileEditorScreen
 import com.progeo.toolbox.ui.profiles.ProfilesScreen
 import com.progeo.toolbox.ui.profiles.ReadFromControllerScreen
@@ -97,7 +99,11 @@ fun AppNavigation() {
     ) { padding ->
         NavHost(nav, startDestination = Tab.HOME.route, modifier = Modifier.padding(padding)) {
             composable(Tab.HOME.route) {
-                HomeScreen(onFlash = { nav.navigate("flash") }, onBundles = { nav.navigate(Tab.BUNDLES.route) })
+                HomeScreen(
+                    onFlash = { nav.navigate("flash") },
+                    onBundles = { nav.navigate(Tab.BUNDLES.route) },
+                    onPhotos = { nav.navigate("photos") },
+                )
             }
             composable(Tab.BUNDLES.route) { BundlesScreen() }
             composable(Tab.PROFILES.route) {
@@ -116,6 +122,7 @@ fun AppNavigation() {
                     onDone = { nav.popBackStack() },
                     onFlash = { id -> nav.navigate("flash?profile=$id") { popUpTo(Tab.PROFILES.route) } },
                     onM5 = { id -> nav.navigate("m5/$id") { popUpTo(Tab.PROFILES.route) } },
+                    onPhotos = { id -> nav.navigate("photos?profile=$id") },
                 )
             }
             composable("m5/{id}") { e -> M5ProfileScreen(id = e.arg("id").orEmpty(), onBack = { nav.popBackStack() }) }
@@ -131,13 +138,28 @@ fun AppNavigation() {
                     onSaved = { id -> nav.navigate("profile/$id") { popUpTo(Tab.PROFILES.route) } },
                 )
             }
-            composable(Tab.ROUTERS.route) { RoutersScreen(onOpen = { nav.navigate("router") { launchSingleTop = true } }) }
+            composable(Tab.ROUTERS.route) {
+                RoutersScreen(
+                    onOpen = { nav.navigate("router") { launchSingleTop = true } },
+                    onPhotos = { serial -> nav.navigate("photos?serial=$serial") },
+                )
+            }
             composable("router") {
                 RouterScreen(
                     onBack = { nav.popBackStack() },
                     onAntenna = { nav.navigate("router/antenna") },
                     onWifi = { nav.navigate("router/wifi") },
+                    onPhotos = { serial -> nav.navigate("photos?serial=$serial") },
                 )
+            }
+            composable(
+                "photos?serial={serial}&profile={profile}",
+                arguments = listOf(
+                    navArgument("serial") { type = NavType.StringType; nullable = true; defaultValue = null },
+                    navArgument("profile") { type = NavType.StringType; nullable = true; defaultValue = null },
+                ),
+            ) { e ->
+                PhotosScreen(PhotoSubject(serial = e.arg("serial"), profileId = e.arg("profile")), onBack = { nav.popBackStack() })
             }
             composable("router/antenna") { AntennaScreen(onBack = { nav.popBackStack() }) }
             composable("router/wifi") { WifiQualityScreen(onBack = { nav.popBackStack() }) }

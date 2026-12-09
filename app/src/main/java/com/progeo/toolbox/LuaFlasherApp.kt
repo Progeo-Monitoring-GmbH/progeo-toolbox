@@ -7,6 +7,7 @@ import android.os.Build
 import androidx.core.content.ContextCompat
 import com.progeo.core.i18n.ProGeoLanguages
 import com.progeo.core.security.SecretCipher
+import com.progeo.toolbox.data.PhotoUploadWorker
 import com.progeo.toolbox.data.SyncWorker
 import com.progeo.toolbox.flash.FlashService
 import com.progeo.toolbox.platform.AppBuild
@@ -55,6 +56,8 @@ class AndroidPlatform(private val context: Context) : AppPlatform {
             BackgroundWork.ROUTER -> RouterService.start(context)
         }
     }
+
+    override fun schedulePhotoUpload() = PhotoUploadWorker.enqueue(context)
 }
 
 class LuaFlasherApp : Application() {

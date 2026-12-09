@@ -22,6 +22,7 @@ import kotlin.io.encoding.Base64
  * - `POST v1/flasher/routers/<serial>/credentials/`  store the secrets (versioned on the server)
  * - `POST v1/flasher/routers/<serial>/backups/`      `{created, file_name, content_base64}`
  * - `POST v1/flasher/routers/<serial>/reports/`      installation report
+ * - `POST v1/flasher/photos/`                        photos of installations ([com.progeo.toolbox.photos.PhotoSync])
  * - `GET  api/routers/templates/?model=…`            `{"templates": [RouterTemplate, …]}` - parked, the backend has none
  *
  * Every write is audited by the server (user from the token).

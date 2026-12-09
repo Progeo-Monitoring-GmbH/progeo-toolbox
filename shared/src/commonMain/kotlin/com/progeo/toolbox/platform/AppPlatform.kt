@@ -53,6 +53,12 @@ interface AppPlatform {
      * service with a notification). The job's state flow tells the service when it ends.
      */
     fun keepAlive(work: BackgroundWork)
+
+    /**
+     * Photos wait for the server: send them once the phone is online, also if the app is closed
+     * by then (Android: WorkManager job). Default: only while the app runs.
+     */
+    fun schedulePhotoUpload() {}
 }
 
 enum class BackgroundWork { FLASH, ROUTER }

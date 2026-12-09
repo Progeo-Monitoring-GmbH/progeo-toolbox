@@ -22,6 +22,8 @@ import com.progeo.toolbox.flash.FlashSession
 import com.progeo.toolbox.m5.M5FirmwareStore
 import com.progeo.toolbox.m5.M5ProfileStore
 import com.progeo.toolbox.m5.M5Session
+import com.progeo.toolbox.photos.PhotoStore
+import com.progeo.toolbox.photos.PhotoSync
 import com.progeo.toolbox.platform.AppPlatform
 import com.progeo.toolbox.platform.BackgroundWork
 import com.progeo.toolbox.router.RouterBackend
@@ -112,6 +114,15 @@ class AppGraph(val platform: AppPlatform) {
     val routerSync = RouterSync(routerStore, RouterBackend(backend), fs)
     val backup = BackupService(profiles, m5Profiles, routerStore)
 
+    /** Photos of installations: kept on the phone, sent to the server (v1/flasher/photos/). */
+    val photoStore = PhotoStore(fs, noBackup / "photos")
+    val photoSync = PhotoSync(photoStore, backend)
+
+    /** Sends the waiting photos now and, if that fails, once the phone is online. */
+    fun uploadPhotos() {
+        appScope.launch { if (!photoSync.flush()) platform.schedulePhotoUpload() }
+    }
+
     /** What staff assigned to this user on the server: profiles and routers, loaded on their own. */
     val assigned = AssignedSync(backend, profiles, m5Profiles, routerSync)
     val router = RouterController(
@@ -145,12 +156,14 @@ class AppGraph(val platform: AppPlatform) {
             m5Profiles.load()
             m5Firmware.loadCached()
             routerStore.load()
+            photoStore.load()
             router.firmware.loadCached()
             sync.loadCached()
             // The configurations assigned to this user: now (if logged in) and after each login.
             watchAssignments()
             sync.sync()
             syncM5()
+            if (photoStore.pending.isNotEmpty()) uploadPhotos()
         }
     }
 

@@ -29,7 +29,7 @@
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
 	<key>NSCameraUsageDescription</key>
-	<string>The camera reads QR codes: login codes, device configurations and router labels.</string>
+	<string>The camera reads QR codes (login codes, device configurations, router labels) and takes photos of installations for the ProGeo server.</string>
 	<key>NSLocalNetworkUsageDescription</key>
 	<string>The app talks to Teltonika routers on their own Wi-Fi to set them up and update them.</string>
 	<!-- Compose renders at the display's full refresh rate. -->

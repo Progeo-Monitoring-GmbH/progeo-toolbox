@@ -16,6 +16,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.FlashOn
+import androidx.compose.material.icons.filled.PhotoCamera
 import androidx.compose.material.icons.filled.QrCodeScanner
 import androidx.compose.material.icons.filled.Save
 import androidx.compose.material3.Card
@@ -226,7 +227,7 @@ private val prettyJson = Json { prettyPrint = true }
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun ProfileEditorScreen(id: String?, onDone: () -> Unit, onFlash: (String) -> Unit, onM5: (String) -> Unit) {
+fun ProfileEditorScreen(id: String?, onDone: () -> Unit, onFlash: (String) -> Unit, onM5: (String) -> Unit, onPhotos: (String) -> Unit) {
     val clipboard = rememberClipboard()
     val graph = LocalAppGraph.current
     val vm: ProfileEditorViewModel = viewModel(key = "profile-$id") { ProfileEditorViewModel() }
@@ -271,6 +272,11 @@ fun ProfileEditorScreen(id: String?, onDone: () -> Unit, onFlash: (String) -> Un
                 IconButton(onClick = onDone) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = tr("Back", "Zurück")) }
             },
             actions = {
+                if (id != null) {
+                    IconButton(onClick = { onPhotos(id) }) {
+                        Icon(Icons.Default.PhotoCamera, contentDescription = tr("Photos of this device", "Fotos dieses Geräts"))
+                    }
+                }
                 if (isNew) {
                     IconButton(onClick = { vm.scanning = true }, enabled = vm.loaded) {
                         Icon(Icons.Default.QrCodeScanner, contentDescription = tr("Scan a config QR code", "Konfigurations-QR-Code scannen"))

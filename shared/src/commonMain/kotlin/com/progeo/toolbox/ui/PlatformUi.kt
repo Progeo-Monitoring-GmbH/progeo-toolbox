@@ -65,3 +65,30 @@ interface Beeper {
 }
 
 expect fun createBeeper(): Beeper
+
+/** What the camera gave back. */
+sealed interface PhotoResult {
+    data class Taken(val photo: com.progeo.toolbox.photos.CapturedPhoto) : PhotoResult
+    data object Cancelled : PhotoResult
+
+    /** The camera permission was refused (Android: for good, only the settings can help). */
+    data object Denied : PhotoResult
+    data class Failed(val error: Throwable) : PhotoResult
+}
+
+/** Longest side of a stored photo, in pixels: enough to read a label, small enough for mobile data. */
+const val PHOTO_MAX_SIDE = 2048
+
+/** Longest side of the preview kept next to it. */
+const val PHOTO_THUMB_SIDE = 320
+
+/**
+ * The system camera for one photo (Android: camera app, iOS: UIImagePickerController). The
+ * result is upright, at most [PHOTO_MAX_SIDE] pixels and without EXIF data (no location). Call
+ * the returned function to open the camera; it asks for the permission first if needed.
+ */
+@Composable
+expect fun rememberPhotoCapture(onResult: (PhotoResult) -> Unit): () -> Unit
+
+/** The image as JPEG ([quality] 0..100), for photos with markings drawn on them. */
+expect fun androidx.compose.ui.graphics.ImageBitmap.toJpeg(quality: Int): ByteArray

@@ -1,2 +1,2 @@
-"NSCameraUsageDescription" = "Die Kamera liest QR-Codes: Anmeldecodes, Gerätekonfigurationen und Router-Etiketten.";
+"NSCameraUsageDescription" = "Die Kamera liest QR-Codes (Anmeldecodes, Gerätekonfigurationen, Router-Etiketten) und nimmt Fotos von Installationen für den ProGeo-Server auf.";
 "NSLocalNetworkUsageDescription" = "Die App spricht mit Teltonika-Routern über deren eigenes WLAN, um sie einzurichten und zu aktualisieren.";
