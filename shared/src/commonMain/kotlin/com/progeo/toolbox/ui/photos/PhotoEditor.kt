@@ -132,10 +132,14 @@ fun scaledDown(source: ImageBitmap, maxSide: Int): ImageBitmap {
     return out
 }
 
-/** The photo with the markings in it, as JPEG plus preview; unchanged without markings. */
-fun CapturedPhoto.marked(markings: List<Marking>): CapturedPhoto {
+/**
+ * The photo with the markings in it, as JPEG plus preview; unchanged without markings. [decoded]
+ * is this photo's [jpeg] as already decoded for the editor: decoding it again would hold a second
+ * full-size bitmap (about 12 MB) while saving.
+ */
+fun CapturedPhoto.marked(markings: List<Marking>, decoded: ImageBitmap): CapturedPhoto {
     if (markings.isEmpty()) return this
-    val image = burnIn(jpeg.decodeToImageBitmap(), markings)
+    val image = burnIn(decoded, markings)
     return CapturedPhoto(
         jpeg = image.toJpeg(88),
         thumbnail = scaledDown(image, PHOTO_THUMB_SIDE).toJpeg(75),
@@ -161,10 +165,11 @@ fun PhotoEditor(captured: CapturedPhoto, onDiscard: () -> Unit, onSave: (Capture
     var confirmDiscard by remember { mutableStateOf(false) }
 
     fun save() {
+        val decoded = image ?: return // the save button is only enabled with the image shown
         saving = true
         scope.launch {
             try {
-                val result = withContext(Dispatchers.Default) { captured.marked(markings.toList()) }
+                val result = withContext(Dispatchers.Default) { captured.marked(markings.toList(), decoded) }
                 onSave(result, caption.trim())
             } catch (e: Exception) {
                 error = tr("The markings could not be saved", "Die Markierungen konnten nicht gespeichert werden") + ": ${e.message}"

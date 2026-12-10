@@ -94,9 +94,20 @@ internal fun processPhoto(file: File): CapturedPhoto {
         ExifInterface.ORIENTATION_ROTATE_270 -> 270f
         else -> 0f
     }
+    // Bitmap pixels live in native memory, which the GC frees only late: recycle each bitmap as soon
+    // as it is done with. The full decode alone is up to about 48 MB (4000 × 3000 px).
     val photo = scaled(decoded, PHOTO_MAX_SIDE, rotation)
-    val thumb = scaled(photo, PHOTO_THUMB_SIDE, 0f)
-    return CapturedPhoto(jpeg = photo.jpeg(85), thumbnail = thumb.jpeg(75), width = photo.width, height = photo.height)
+    if (photo !== decoded) decoded.recycle()
+    try {
+        val thumb = scaled(photo, PHOTO_THUMB_SIDE, 0f)
+        try {
+            return CapturedPhoto(jpeg = photo.jpeg(85), thumbnail = thumb.jpeg(75), width = photo.width, height = photo.height)
+        } finally {
+            if (thumb !== photo) thumb.recycle()
+        }
+    } finally {
+        photo.recycle()
+    }
 }
 
 private fun scaled(src: Bitmap, maxSide: Int, rotation: Float): Bitmap {
