@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Everything stays HTTPS-only, except the web interface of the TP-Link nano router (TL-WR802N):
+  it speaks plain HTTP on its fixed addresses (router mode 192.168.0.1, access point 192.168.0.254).
+-->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="false" />
+    <domain-config cleartextTrafficPermitted="true">
+        <domain includeSubdomains="false">192.168.0.1</domain>
+        <domain includeSubdomains="false">192.168.0.254</domain>
+        <domain includeSubdomains="false">tplinkwifi.net</domain>
+    </domain-config>
+</network-security-config>

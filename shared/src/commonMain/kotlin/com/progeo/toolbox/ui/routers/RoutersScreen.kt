@@ -21,6 +21,7 @@ import androidx.compose.material.icons.filled.Link
 import androidx.compose.material.icons.filled.PhotoCamera
 import androidx.compose.material.icons.filled.QrCodeScanner
 import androidx.compose.material.icons.filled.Router
+import androidx.compose.material.icons.filled.Wifi
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
@@ -55,6 +56,8 @@ import com.progeo.toolbox.ui.SwipeToDelete
 import com.progeo.toolbox.router.Via
 import com.progeo.toolbox.router.firmwareShort
 import com.progeo.teltonika.label.RouterLabels
+import com.progeo.toolbox.router.nano.NanoLabels
+import com.progeo.toolbox.router.nano.NanoRouter
 
 /**
  * The routers on the phone. Scanning the device label opens a router (and sets it up if it is
@@ -74,6 +77,10 @@ fun RoutersScreen(onOpen: () -> Unit, onPhotos: (serial: String) -> Unit) {
     val loadError by graph.routerStore.loadError.collectAsState()
     val profiles by graph.profiles.profiles.collectAsState()
     var linkWifi by remember { mutableStateOf<RouterWifi?>(null) }
+    val nanoRouters by graph.nanoRouters.routers.collectAsState()
+    var nanoLabel by remember { mutableStateOf<NanoLabels.Part?>(null) }
+    var nanoOpen by remember { mutableStateOf<NanoRouter?>(null) }
+    var nanoSearch by remember { mutableStateOf(false) }
     val link = rememberWifiLinker()
 
     LazyColumn(
@@ -84,15 +91,7 @@ fun RoutersScreen(onOpen: () -> Unit, onPhotos: (serial: String) -> Unit) {
         item { Text(tr("Routers", "Router"), style = MaterialTheme.typography.headlineMedium) }
         loadError?.let { item { MessageCard(it) } }
         item {
-            Text(
-                tr(
-                    "Teltonika RUT241, RUT986 and RUT901. Scan the code on the device label: the phone joins the router's Wi-Fi " +
-                        "and logs in with the stored password, or with the factory password for a new router.",
-                    "Teltonika RUT241, RUT986 und RUT901. Scanne den Code auf dem Geräteetikett: Das Handy verbindet sich mit dem " +
-                        "WLAN des Routers und meldet sich mit dem gespeicherten Passwort an, bei einem neuen Router mit dem Werkspasswort.",
-                ),
-                style = MaterialTheme.typography.bodySmall,
-            )
+            Text(routerIntro(), style = MaterialTheme.typography.bodySmall)
         }
         if (session.phase != Phase.IDLE && session.serial != null) {
             item {
@@ -142,6 +141,13 @@ fun RoutersScreen(onOpen: () -> Unit, onPhotos: (serial: String) -> Unit) {
                     Spacer(Modifier.width(8.dp))
                     Text(tr("Serial number", "Seriennummer"))
                 }
+            }
+        }
+        item {
+            OutlinedButton(onClick = { nanoSearch = true }, modifier = Modifier.fillMaxWidth()) {
+                Icon(Icons.Default.Wifi, contentDescription = null)
+                Spacer(Modifier.width(8.dp))
+                Text(tr("Search for TP-Link nano routers", "TP-Link-Nano-Router suchen"))
             }
         }
         item {
@@ -253,6 +259,30 @@ fun RoutersScreen(onOpen: () -> Unit, onPhotos: (serial: String) -> Unit) {
             }
             }
         }
+        if (nanoRouters.isNotEmpty()) {
+            item {
+                Text(
+                    tr("TP-Link nano routers", "TP-Link-Nano-Router"),
+                    style = MaterialTheme.typography.titleSmall,
+                    modifier = Modifier.padding(top = 8.dp),
+                )
+            }
+            items(nanoRouters, key = { "nano-" + it.mac }) { r -> NanoRouterCard(r, onClick = { nanoOpen = r }) }
+        }
+    }
+
+    if (nanoSearch) {
+        NanoSearchDialog(onDismiss = { nanoSearch = false }, onPicked = { picked -> nanoSearch = false; nanoOpen = picked })
+    }
+
+    nanoLabel?.let { first ->
+        NanoLabelDialog(first, onDismiss = { nanoLabel = null }, onSaved = { saved -> nanoLabel = null; nanoOpen = saved })
+    }
+
+    nanoOpen?.let { open ->
+        // The stored copy: a check updates it while the dialog is open.
+        val current = nanoRouters.firstOrNull { it.mac == open.mac } ?: open
+        NanoRouterDialog(current, onDismiss = { nanoOpen = null })
     }
 
     linkWifi?.let { wifi ->
@@ -318,15 +348,25 @@ fun RoutersScreen(onOpen: () -> Unit, onPhotos: (serial: String) -> Unit) {
             onDismiss = { scanning = false },
             title = tr("Scan router", "Router scannen"),
             hint = tr(
-                "The code on the device label. The box code or the serial barcode works for routers we already know.",
-                "Der Code auf dem Geräteetikett. Für Router, die wir schon kennen, geht auch der Kartoncode oder der Seriennummer-Barcode.",
+                "The code on the device label. The box code or the serial barcode works for routers we already know. " +
+                    "TP-Link nano router: the \"MAC Address\" barcode on its label.",
+                "Der Code auf dem Geräteetikett. Für Router, die wir schon kennen, geht auch der Kartoncode oder der Seriennummer-Barcode. " +
+                    "TP-Link-Nano-Router: der Strichcode „MAC Address“ auf seinem Etikett.",
             ),
             formats = CodeFormat.LABELS,
             onCode = { text ->
                 scanning = false
                 val label = RouterLabels.parse(text)
-                if (label == null) {
-                    scanError = tr("This is not a Teltonika router label.", "Das ist kein Teltonika-Router-Etikett.")
+                val nano = if (label == null) NanoLabels.part(text) else null
+                if (nano != null) {
+                    // A TP-Link nano router label: an existing router opens (maybe found by its Wi-Fi before), else it is added.
+                    val known = (nano as? NanoLabels.Part.Mac)?.let { graph.nanoRouters.find(it.mac, NanoLabels.factorySsid(it.mac)) }
+                    if (known != null) nanoOpen = known else nanoLabel = nano
+                } else if (label == null) {
+                    scanError = tr(
+                        "This is neither a Teltonika label nor a barcode of a TP-Link nano router.",
+                        "Das ist weder ein Teltonika-Etikett noch ein Strichcode eines TP-Link-Nano-Routers.",
+                    )
                 } else {
                     graph.router.open(label, via)
                     onOpen()

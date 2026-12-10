@@ -28,6 +28,12 @@
 	</array>
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
+	<!-- The TP-Link nano router's web interface is plain HTTP on a local address. -->
+	<key>NSAppTransportSecurity</key>
+	<dict>
+		<key>NSAllowsLocalNetworking</key>
+		<true/>
+	</dict>
 	<key>NSCameraUsageDescription</key>
 	<string>The camera reads QR codes (login codes, device configurations, router labels) and takes photos of installations for the ProGeo server.</string>
 	<key>NSLocalNetworkUsageDescription</key>

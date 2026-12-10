@@ -92,3 +92,10 @@ expect fun rememberPhotoCapture(onResult: (PhotoResult) -> Unit): () -> Unit
 
 /** The image as JPEG ([quality] 0..100), for photos with markings drawn on them. */
 expect fun androidx.compose.ui.graphics.ImageBitmap.toJpeg(quality: Int): ByteArray
+
+/**
+ * Asks for what a Wi-Fi search needs (Android 13+: "nearby devices", before: location), then
+ * calls [onResult] with whether it may search. iOS: always false (no app may scan).
+ */
+@Composable
+expect fun rememberWifiScanPermission(onResult: (Boolean) -> Unit): () -> Unit

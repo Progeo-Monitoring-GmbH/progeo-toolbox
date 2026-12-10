@@ -21,6 +21,11 @@ class NoCableException : RouterException(
     ),
 )
 
+/** A Wi-Fi network the phone sees nearby. [level] in dBm; [open]: no password. */
+data class ScannedWifi(val ssid: String, val bssid: String?, val level: Int, val open: Boolean)
+
+class WifiScanUnavailableException(reason: String) : RouterException(reason)
+
 /** The network to the router, and the router's address on it. */
 interface RouterLink {
     /** The router's address (DHCP server or gateway), if the platform could tell. */
@@ -45,6 +50,15 @@ interface RouterNetwork {
 
     /** The router on a USB Ethernet adapter; [NoCableException] without one. */
     suspend fun cable(): RouterLink
+
+    /**
+     * The Wi-Fi networks nearby (Android: needs "nearby devices", before Android 13 location).
+     * iOS lets no app scan: [WifiScanUnavailableException].
+     */
+    suspend fun scanWifi(): List<ScannedWifi> = throw WifiScanUnavailableException(
+        tr("This phone cannot search for Wi-Fi networks. Scan the router's label instead.",
+            "Dieses Handy kann nicht nach WLANs suchen. Scanne stattdessen das Etikett des Routers."),
+    )
 
     /** Leaves the router's Wi-Fi. */
     fun release()

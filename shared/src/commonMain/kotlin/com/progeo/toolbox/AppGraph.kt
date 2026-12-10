@@ -26,11 +26,14 @@ import com.progeo.toolbox.photos.PhotoStore
 import com.progeo.toolbox.photos.PhotoSync
 import com.progeo.toolbox.platform.AppPlatform
 import com.progeo.toolbox.platform.BackgroundWork
+import com.progeo.toolbox.router.Phase
 import com.progeo.toolbox.router.RouterBackend
 import com.progeo.toolbox.router.RouterController
 import com.progeo.toolbox.router.RouterFirmwareStore
 import com.progeo.toolbox.router.RouterStore
 import com.progeo.toolbox.router.RouterSync
+import com.progeo.toolbox.router.nano.NanoRouterCheck
+import com.progeo.toolbox.router.nano.NanoRouterStore
 import io.ktor.client.plugins.HttpTimeout
 import io.ktor.client.plugins.defaultRequest
 import io.ktor.client.request.header
@@ -142,6 +145,10 @@ class AppGraph(val platform: AppPlatform) {
         backupDir = noBackup / "router-backups",
     )
 
+    /** TP-Link nano routers (TL-WR802N), known by their label: phone only for now. */
+    val nanoRouters = NanoRouterStore(fs, noBackup / "nano-routers.bin", routerCipher)
+    val nanoCheck = NanoRouterCheck(platform.routerNetwork, nanoRouters) { router.state.value.phase != Phase.IDLE }
+
     init {
         appScope.launch { settings.settings.collect { backendUrl = it.backendUrl } }
     }
@@ -157,6 +164,7 @@ class AppGraph(val platform: AppPlatform) {
             m5Firmware.loadCached()
             routerStore.load()
             photoStore.load()
+            nanoRouters.load()
             router.firmware.loadCached()
             sync.loadCached()
             // The configurations assigned to this user: now (if logged in) and after each login.

@@ -1,19 +1,26 @@
 package com.progeo.toolbox.router
 
+import android.content.BroadcastReceiver
 import android.content.Context
+import android.content.Intent
+import android.content.IntentFilter
 import android.net.ConnectivityManager
 import android.net.LinkProperties
 import android.net.Network
 import android.net.NetworkCapabilities
 import android.net.NetworkRequest
+import android.net.wifi.WifiManager
 import android.net.wifi.WifiNetworkSpecifier
 import android.os.Build
+import androidx.core.content.ContextCompat
+import com.progeo.lang.tr
 import com.progeo.teltonika.tls.CertificatePin
 import com.progeo.teltonika.tls.PinningTrustManager
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.okhttp.OkHttp
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.suspendCancellableCoroutine
+import kotlinx.coroutines.withTimeoutOrNull
 import okhttp3.Dns
 import okhttp3.OkHttpClient
 import java.net.Inet4Address
@@ -31,7 +38,7 @@ data class AndroidRouterLink(val network: Network, override val gateway: String?
  * the [Network] use the router. The router's HTTP client is bound to it ([httpClient]); the
  * backend keeps using the default network.
  */
-class AndroidRouterNetwork(context: Context, private val base: OkHttpClient) : RouterNetwork {
+class AndroidRouterNetwork(private val context: Context, private val base: OkHttpClient) : RouterNetwork {
     private val cm = context.getSystemService(ConnectivityManager::class.java)
     private var callback: ConnectivityManager.NetworkCallback? = null
 
@@ -40,6 +47,50 @@ class AndroidRouterNetwork(context: Context, private val base: OkHttpClient) : R
         private set
 
     override val cableSupported = true
+
+    /**
+     * Asks Android for a fresh scan and waits for it (at most 12 s); when Android throttles scans
+     * (4 in 2 minutes), the last results are used.
+     */
+    override suspend fun scanWifi(): List<ScannedWifi> {
+        val wifi = context.getSystemService(WifiManager::class.java)
+        if (!wifi.isWifiEnabled) {
+            throw WifiScanUnavailableException(tr("Wi-Fi is switched off.", "Das WLAN ist ausgeschaltet."))
+        }
+        withTimeoutOrNull(12_000) {
+            suspendCancellableCoroutine { cont ->
+                val receiver = object : BroadcastReceiver() {
+                    override fun onReceive(c: Context, intent: Intent) {
+                        runCatching { context.unregisterReceiver(this) }
+                        if (cont.isActive) cont.resume(Unit)
+                    }
+                }
+                ContextCompat.registerReceiver(
+                    context, receiver, IntentFilter(WifiManager.SCAN_RESULTS_AVAILABLE_ACTION), ContextCompat.RECEIVER_NOT_EXPORTED,
+                )
+                cont.invokeOnCancellation { runCatching { context.unregisterReceiver(receiver) } }
+                @Suppress("DEPRECATION")
+                if (!wifi.startScan()) {
+                    runCatching { context.unregisterReceiver(receiver) }
+                    if (cont.isActive) cont.resume(Unit)
+                }
+            }
+        }
+        val results = try {
+            wifi.scanResults
+        } catch (e: SecurityException) {
+            throw WifiScanUnavailableException(
+                tr("The app may not search for Wi-Fi networks (permission \"Nearby devices\" or location).",
+                    "Die App darf nicht nach WLANs suchen (Berechtigung „Geräte in der Nähe“ bzw. Standort)."),
+            )
+        }
+        return results.mapNotNull { r ->
+            val ssid = if (Build.VERSION.SDK_INT >= 33) r.wifiSsid?.toString()?.removeSurrounding("\"") else @Suppress("DEPRECATION") r.SSID
+            if (ssid.isNullOrEmpty()) return@mapNotNull null
+            val caps = r.capabilities.orEmpty()
+            ScannedWifi(ssid, r.BSSID, r.level, open = listOf("WPA", "WEP", "SAE", "PSK", "EAP", "OWE").none { caps.contains(it) })
+        }
+    }
 
     /** Joins [ssid]; suspends until Android connected or gave up (after [timeoutMs]). */
     override suspend fun joinWifi(ssid: String, passphrase: String?, timeoutMs: Int): RouterLink {
