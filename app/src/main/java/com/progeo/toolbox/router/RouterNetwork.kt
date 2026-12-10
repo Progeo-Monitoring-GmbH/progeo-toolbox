@@ -9,10 +9,12 @@ import android.net.LinkProperties
 import android.net.Network
 import android.net.NetworkCapabilities
 import android.net.NetworkRequest
+import android.location.LocationManager
 import android.net.wifi.WifiManager
 import android.net.wifi.WifiNetworkSpecifier
 import android.os.Build
 import androidx.core.content.ContextCompat
+import androidx.core.location.LocationManagerCompat
 import com.progeo.lang.tr
 import com.progeo.teltonika.tls.CertificatePin
 import com.progeo.teltonika.tls.PinningTrustManager
@@ -57,6 +59,14 @@ class AndroidRouterNetwork(private val context: Context, private val base: OkHtt
         if (!wifi.isWifiEnabled) {
             throw WifiScanUnavailableException(tr("Wi-Fi is switched off.", "Das WLAN ist ausgeschaltet."))
         }
+        // Without location services Android returns an empty list, without saying why.
+        val location = context.getSystemService(LocationManager::class.java)
+        if (location != null && !LocationManagerCompat.isLocationEnabled(location)) {
+            throw WifiScanUnavailableException(
+                tr("Switch on location: Android searches for Wi-Fi networks only with it.",
+                    "Schalte den Standort ein: Nur dann sucht Android nach WLANs."),
+            )
+        }
         withTimeoutOrNull(12_000) {
             suspendCancellableCoroutine { cont ->
                 val receiver = object : BroadcastReceiver() {
@@ -80,8 +90,8 @@ class AndroidRouterNetwork(private val context: Context, private val base: OkHtt
             wifi.scanResults
         } catch (e: SecurityException) {
             throw WifiScanUnavailableException(
-                tr("The app may not search for Wi-Fi networks (permission \"Nearby devices\" or location).",
-                    "Die App darf nicht nach WLANs suchen (Berechtigung „Geräte in der Nähe“ bzw. Standort)."),
+                tr("The app may not search for Wi-Fi networks (permission \"precise location\").",
+                    "Die App darf nicht nach WLANs suchen (Berechtigung „genauer Standort“)."),
             )
         }
         return results.mapNotNull { r ->
@@ -131,6 +141,10 @@ class AndroidRouterNetwork(private val context: Context, private val base: OkHtt
         val network = cm.allNetworks.firstOrNull { cm.getNetworkCapabilities(it)?.hasTransport(NetworkCapabilities.TRANSPORT_ETHERNET) == true }
             ?: throw NoCableException()
         return AndroidRouterLink(network, gateway(network), viaCable = true)
+    }
+
+    override fun bindApp(link: RouterLink?) {
+        cm.bindProcessToNetwork((link as? AndroidRouterLink)?.network)
     }
 
     /** Leaves the router's Wi-Fi (Android drops a network nobody requests any more). */

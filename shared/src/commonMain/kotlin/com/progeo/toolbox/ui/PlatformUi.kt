@@ -94,8 +94,16 @@ expect fun rememberPhotoCapture(onResult: (PhotoResult) -> Unit): () -> Unit
 expect fun androidx.compose.ui.graphics.ImageBitmap.toJpeg(quality: Int): ByteArray
 
 /**
- * Asks for what a Wi-Fi search needs (Android 13+: "nearby devices", before: location), then
+ * Asks for what a Wi-Fi search needs (Android: precise location), then
  * calls [onResult] with whether it may search. iOS: always false (no app may scan).
  */
 @Composable
 expect fun rememberWifiScanPermission(onResult: (Boolean) -> Unit): () -> Unit
+
+/**
+ * A web page in the app (a router's web interface). The back key goes back in the page's history.
+ * Changing [reload] reloads the page. Android: debuggable from Chrome (chrome://inspect) in
+ * debug builds.
+ */
+@Composable
+expect fun RouterWebView(url: String, reload: Int, modifier: androidx.compose.ui.Modifier)

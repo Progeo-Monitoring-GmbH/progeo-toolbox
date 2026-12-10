@@ -24,8 +24,8 @@ import okio.Path
 /**
  * A TP-Link nano router (TL-WR802N V4) used as Wi-Fi access point for the microBOXes. Known by
  * its MAC (label barcode, or the BSSID of its Wi-Fi) - the label has no serial number. Factory
- * state: an open Wi-Fi `TP-Link_<last 4 hex digits of the MAC>` and the admin password
- * [FACTORY_ADMIN_PASSWORD].
+ * state: the Wi-Fi `TP-Link_<last 4 hex digits of the MAC>` (open, or with the 8 digits at
+ * "Wireless Password/PIN" on the label) and the admin password [FACTORY_ADMIN_PASSWORD].
  */
 @Serializable
 data class NanoRouter(
@@ -33,7 +33,7 @@ data class NanoRouter(
     val mac: String,
     val model: String = MODEL,
     val ssid: String,
-    /** The Wi-Fi password; null: open (factory state). */
+    /** The Wi-Fi password; null: open. */
     val wifiKey: String?,
     /** The web interface's admin password; null: still the factory one. */
     val adminPassword: String? = null,
@@ -57,14 +57,14 @@ data class NanoRouter(
 
 /**
  * The two barcodes (Code 128) on the TL-WR802N label: "MAC Address" (`E0D3625B7F06`, maybe with
- * dashes) - all the app needs - and "Wireless Password/PIN" (8 digits): the WPS PIN, not a Wi-Fi
- * password (the factory Wi-Fi is open). Neither looks like a Teltonika code (10-digit serial or
- * `WIFI:`/`SN:` fields), so both scanners share one button.
+ * dashes) and "Wireless Password/PIN" (8 digits): the Wi-Fi password, if the Wi-Fi has one. Neither
+ * looks like a Teltonika code (10-digit serial or `WIFI:`/`SN:` fields), so both scanners share
+ * one button.
  */
 object NanoLabels {
     sealed interface Part {
         data class Mac(val mac: String) : Part
-        /** The WPS PIN: recognised to tell the user it is not needed. */
+        /** "Wireless Password/PIN": the Wi-Fi password, if the Wi-Fi has one. */
         data class Pin(val pin: String) : Part {
             override fun toString() = "Pin(***)"
         }
@@ -96,8 +96,11 @@ object NanoLabels {
     /** A Wi-Fi name as the nano router has it from the factory. */
     fun isFactorySsid(ssid: String): Boolean = FACTORY_SSID.matches(ssid)
 
+    /** A Wi-Fi name the router takes: 1 to 32 printable ASCII characters. */
+    fun validSsid(ssid: String): Boolean = ssid.length in 1..32 && ssid.all { it.code in 0x20..0x7e }
+
     /** A WPA2 key has 8 to 63 characters. */
-    fun validKey(key: String): Boolean = key.length in 8..63
+    fun validKey(key: String): Boolean = key.length in 8..63 && key.all { it.code in 0x20..0x7e }
 }
 
 /**

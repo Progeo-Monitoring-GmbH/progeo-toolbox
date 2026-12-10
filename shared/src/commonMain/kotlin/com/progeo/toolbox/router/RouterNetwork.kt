@@ -52,7 +52,7 @@ interface RouterNetwork {
     suspend fun cable(): RouterLink
 
     /**
-     * The Wi-Fi networks nearby (Android: needs "nearby devices", before Android 13 location).
+     * The Wi-Fi networks nearby (Android: needs precise location).
      * iOS lets no app scan: [WifiScanUnavailableException].
      */
     suspend fun scanWifi(): List<ScannedWifi> = throw WifiScanUnavailableException(
@@ -62,6 +62,12 @@ interface RouterNetwork {
 
     /** Leaves the router's Wi-Fi. */
     fun release()
+
+    /**
+     * Routes all of the app's traffic, a web view included, through [link] (null: back to the
+     * default network). Android only; iOS joins the router Wi-Fi for the whole phone anyway.
+     */
+    fun bindApp(link: RouterLink?) {}
 
     /** An HTTP client that reaches the router only through [link] and trusts only [pin]. */
     fun httpClient(link: RouterLink, pin: CertificatePin): HttpClient

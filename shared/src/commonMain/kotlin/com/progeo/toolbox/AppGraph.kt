@@ -33,6 +33,7 @@ import com.progeo.toolbox.router.RouterFirmwareStore
 import com.progeo.toolbox.router.RouterStore
 import com.progeo.toolbox.router.RouterSync
 import com.progeo.toolbox.router.nano.NanoRouterCheck
+import com.progeo.toolbox.router.nano.NanoRouterSession
 import com.progeo.toolbox.router.nano.NanoRouterStore
 import io.ktor.client.plugins.HttpTimeout
 import io.ktor.client.plugins.defaultRequest
@@ -147,7 +148,8 @@ class AppGraph(val platform: AppPlatform) {
 
     /** TP-Link nano routers (TL-WR802N), known by their label: phone only for now. */
     val nanoRouters = NanoRouterStore(fs, noBackup / "nano-routers.bin", routerCipher)
-    val nanoCheck = NanoRouterCheck(platform.routerNetwork, nanoRouters) { router.state.value.phase != Phase.IDLE }
+    val nanoSession = NanoRouterSession(platform.routerNetwork, nanoRouters) { router.state.value.phase != Phase.IDLE }
+    val nanoCheck = NanoRouterCheck(platform.routerNetwork, nanoRouters) { router.state.value.phase != Phase.IDLE || nanoSession.isOpen }
 
     init {
         appScope.launch { settings.settings.collect { backendUrl = it.backendUrl } }

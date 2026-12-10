@@ -58,6 +58,7 @@ import com.progeo.toolbox.router.firmwareShort
 import com.progeo.teltonika.label.RouterLabels
 import com.progeo.toolbox.router.nano.NanoLabels
 import com.progeo.toolbox.router.nano.NanoRouter
+import com.progeo.toolbox.router.nano.NanoRouterSession
 
 /**
  * The routers on the phone. Scanning the device label opens a router (and sets it up if it is
@@ -81,6 +82,9 @@ fun RoutersScreen(onOpen: () -> Unit, onPhotos: (serial: String) -> Unit) {
     var nanoLabel by remember { mutableStateOf<NanoLabels.Part?>(null) }
     var nanoOpen by remember { mutableStateOf<NanoRouter?>(null) }
     var nanoSearch by remember { mutableStateOf(false) }
+    var nanoWeb by remember { mutableStateOf<NanoRouter?>(null) }
+    var nanoSetup by remember { mutableStateOf<NanoRouter?>(null) }
+    val nanoSession by graph.nanoSession.state.collectAsState()
     val link = rememberWifiLinker()
 
     LazyColumn(
@@ -210,6 +214,7 @@ fun RoutersScreen(onOpen: () -> Unit, onPhotos: (serial: String) -> Unit) {
                 Modifier
                     .fillMaxWidth()
                     .clickable {
+                        graph.nanoSession.close()
                         graph.router.openKnown(r.serial, via)
                         onOpen()
                     },
@@ -267,7 +272,11 @@ fun RoutersScreen(onOpen: () -> Unit, onPhotos: (serial: String) -> Unit) {
                     modifier = Modifier.padding(top = 8.dp),
                 )
             }
-            items(nanoRouters, key = { "nano-" + it.mac }) { r -> NanoRouterCard(r, onClick = { nanoOpen = r }) }
+            item { NanoSessionCard(onWeb = { nanoWeb = it }) }
+            items(nanoRouters, key = { "nano-" + it.mac }) { r ->
+                val connected = nanoSession?.let { it.router.mac == r.mac && it.phase == NanoRouterSession.Phase.CONNECTED } == true
+                NanoRouterCard(r, connected, onClick = { nanoOpen = r }, onWeb = { nanoWeb = r })
+            }
         }
     }
 
@@ -282,7 +291,20 @@ fun RoutersScreen(onOpen: () -> Unit, onPhotos: (serial: String) -> Unit) {
     nanoOpen?.let { open ->
         // The stored copy: a check updates it while the dialog is open.
         val current = nanoRouters.firstOrNull { it.mac == open.mac } ?: open
-        NanoRouterDialog(current, onDismiss = { nanoOpen = null })
+        NanoRouterDialog(
+            current,
+            onDismiss = { nanoOpen = null },
+            onWeb = { nanoOpen = null; nanoWeb = current },
+            onSetup = { nanoOpen = null; nanoSetup = current },
+        )
+    }
+
+    nanoSetup?.let { router ->
+        NanoSetupDialog(router, onDismiss = { nanoSetup = null; graph.nanoSession.dismissError() })
+    }
+
+    nanoWeb?.let { router ->
+        NanoWebDialog(router, onDismiss = { nanoWeb = null; graph.nanoSession.dismissError() })
     }
 
     linkWifi?.let { wifi ->
@@ -368,6 +390,7 @@ fun RoutersScreen(onOpen: () -> Unit, onPhotos: (serial: String) -> Unit) {
                         "Das ist weder ein Teltonika-Etikett noch ein Strichcode eines TP-Link-Nano-Routers.",
                     )
                 } else {
+                    graph.nanoSession.close()
                     graph.router.open(label, via)
                     onOpen()
                 }
@@ -394,6 +417,7 @@ fun RoutersScreen(onOpen: () -> Unit, onPhotos: (serial: String) -> Unit) {
                     enabled = serial.length == 10,
                     onClick = {
                         typing = false
+                        graph.nanoSession.close()
                         graph.router.open(RouterLabels.parse(serial)!!, via)
                         onOpen()
                     },
