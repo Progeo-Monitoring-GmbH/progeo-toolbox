@@ -101,7 +101,7 @@ class FlashSession(
 
     val isActive: Boolean get() = _state.value != FlashState.Idle
 
-    /** Another job holds the USB port (the M5 session); set by the app graph. */
+    /** Another job holds the USB port (M5, tester or Dragino session); set by the app graph. */
     var portBusy: () -> Boolean = { false }
 
     /** The bundle id of the running job, for the UI. */
@@ -128,8 +128,8 @@ class FlashSession(
         if (portBusy()) {
             throw FlasherException(
                 tr(
-                    "An M5 job holds the USB port. Wait until it has finished.",
-                    "Ein M5-Auftrag belegt den USB-Port. Warte, bis er fertig ist.",
+                    "Another job (M5, tester or Dragino) holds the USB port. Wait until it has finished or end it.",
+                    "Ein anderer Auftrag (M5, Prüfgerät oder Dragino) belegt den USB-Port. Warte, bis er fertig ist, oder beende ihn.",
                 ),
             )
         }

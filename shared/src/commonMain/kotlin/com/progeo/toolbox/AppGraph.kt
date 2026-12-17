@@ -19,6 +19,10 @@ import com.progeo.toolbox.data.SettingsRepository
 import com.progeo.toolbox.data.SyncRepository
 import com.progeo.toolbox.flash.BoardConfigReader
 import com.progeo.toolbox.flash.FlashSession
+import com.progeo.toolbox.dragino.DraginoProtocol
+import com.progeo.toolbox.dragino.DraginoSession
+import com.progeo.toolbox.lcd349.Lcd349Profiles
+import com.progeo.toolbox.lcd349.Lcd349Session
 import com.progeo.toolbox.m5.M5FirmwareStore
 import com.progeo.toolbox.m5.M5ProfileStore
 import com.progeo.toolbox.m5.M5Session
@@ -98,7 +102,7 @@ class AppGraph(val platform: AppPlatform) {
     // M5Stack with the MicroPython firmware: profiles from its config QR code, releases from the mstack channel.
     val m5Profiles = M5ProfileStore(fs, files / "m5-profiles.json", platform.secretCipher("profile-secrets"))
     val m5Firmware = M5FirmwareStore(http, m5Verifier, fs, files / "m5-firmware", BuildInfo.VERSION_CODE)
-    val m5 = M5Session(appScope, usb, flash, m5Firmware, m5Profiles).also { session -> flash.portBusy = { session.isActive } }
+    val m5 = M5Session(appScope, usb, flash, m5Firmware, m5Profiles)
 
     /** Syncs the M5 releases with the current firmware base URL. */
     suspend fun syncM5(): Result<Unit> = m5Firmware.sync(settings.current().baseUrl)
@@ -111,6 +115,25 @@ class AppGraph(val platform: AppPlatform) {
         tokens = EncryptedTokenStore(noBackup / "backend-tokens.bin", platform.secretCipher("backend-tokens"), fs),
         http = http,
     )
+
+    // Rx testers (ESP32-S3-Touch-LCD-3.49): profiles on the server (kind lcd349), written over USB.
+    private val lcd349Cipher = platform.secretCipher("profile-secrets")
+    val lcd349Profiles = Lcd349Profiles(fs, files / "lcd349-profiles.json", lcd349Cipher::encrypt, lcd349Cipher::decrypt, backend)
+    val lcd349 = Lcd349Session(appScope, usb, lcd349Profiles)
+
+    // Dragino PS-NB sensors: AT settings over the CP210x cable, protocol (with PINs) encrypted on the phone.
+    private val draginoCipher = platform.secretCipher("dragino-protocol")
+    val dragino = DraginoSession(
+        appScope,
+        usb,
+        DraginoProtocol(fs, files / "dragino-protocol.json", draginoCipher::encrypt, draginoCipher::decrypt),
+    ).also { sensors ->
+        // One job at a time on the USB port.
+        flash.portBusy = { m5.isActive || lcd349.isActive || sensors.isActive }
+        m5.portBusy = { lcd349.isActive || sensors.isActive }
+        lcd349.portBusy = { flash.isActive || m5.isActive || sensors.isActive }
+        sensors.portBusy = { flash.isActive || m5.isActive || lcd349.isActive }
+    }
 
     // Routers (DRAFT.md): records and outbox encrypted on the phone, firmware from the release server.
     private val routerCipher = platform.secretCipher("router-secrets")
@@ -163,6 +186,8 @@ class AppGraph(val platform: AppPlatform) {
         appScope.launch {
             profiles.load()
             m5Profiles.load()
+            lcd349Profiles.load()
+            dragino.protocol.load()
             m5Firmware.loadCached()
             routerStore.load()
             photoStore.load()

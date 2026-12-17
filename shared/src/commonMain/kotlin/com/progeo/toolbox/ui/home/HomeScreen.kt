@@ -21,6 +21,7 @@ import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.CloudDownload
 import androidx.compose.material.icons.filled.FlashOn
 import androidx.compose.material.icons.filled.PhotoCamera
+import androidx.compose.material.icons.filled.Sensors
 import androidx.compose.material.icons.filled.Usb
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
@@ -52,7 +53,7 @@ import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun HomeScreen(onFlash: () -> Unit, onBundles: () -> Unit, onPhotos: () -> Unit) {
+fun HomeScreen(onFlash: () -> Unit, onBundles: () -> Unit, onPhotos: () -> Unit, onDragino: () -> Unit) {
     val graph = LocalAppGraph.current
     val scope = rememberCoroutineScope()
     val sync by graph.sync.state.collectAsState()
@@ -62,6 +63,7 @@ fun HomeScreen(onFlash: () -> Unit, onBundles: () -> Unit, onPhotos: () -> Unit)
     val devices by graph.usb.devices.collectAsState()
     val flash by graph.flash.state.collectAsState()
     val photos by graph.photoStore.photos.collectAsState()
+    val dragino by graph.dragino.state.collectAsState()
 
     val usable = bundles.filter { it.signed || settings.developerMode }
     val newest = usable.maxByOrNull { it.created ?: "" }
@@ -196,6 +198,24 @@ fun HomeScreen(onFlash: () -> Unit, onBundles: () -> Unit, onPhotos: () -> Unit)
                             },
                             style = MaterialTheme.typography.bodySmall,
                             color = if (waiting > 0) StatusColors.warn else MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                }
+            }
+            Card(Modifier.fillMaxWidth().clickable(onClick = onDragino)) {
+                Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Icon(Icons.Default.Sensors, contentDescription = null)
+                    Spacer(Modifier.width(8.dp))
+                    Column(Modifier.weight(1f)) {
+                        Text(tr("Dragino PS-NB sensors", "Dragino-PS-NB-Sensoren"), style = MaterialTheme.typography.titleSmall)
+                        Text(
+                            if (dragino.cable != null) tr("Cable connected – continue the series", "Kabel verbunden – Serie fortsetzen")
+                            else tr(
+                                "Configure point sensors for 1NCE over the USB-TTL cable (AT commands), with a CSV protocol.",
+                                "Punktsensoren über das USB-TTL-Kabel für 1NCE einstellen (AT-Befehle), mit CSV-Protokoll.",
+                            ),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     }
                 }

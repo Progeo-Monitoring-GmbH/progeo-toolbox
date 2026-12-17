@@ -20,6 +20,7 @@ import androidx.compose.material.icons.filled.QrCodeScanner
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.FlashOn
 import androidx.compose.material.icons.filled.Router
+import androidx.compose.material.icons.filled.Speed
 import androidx.compose.material.icons.filled.Sync
 import androidx.compose.material.icons.filled.Usb
 import androidx.compose.material.icons.filled.Warning
@@ -72,6 +73,7 @@ fun ProfilesScreen(
     onFlash: (String) -> Unit,
     onOpenM5: (String) -> Unit,
     onReadM5: () -> Unit,
+    onLcd349: () -> Unit,
 ) {
         val graph = LocalAppGraph.current
     val scope = rememberCoroutineScope()
@@ -131,10 +133,17 @@ fun ProfilesScreen(
                 AssignedStatus(assignedState, divergent.size + m5Divergent.size) { scope.launch { graph.assigned.check() } }
             }
             item {
-                TextButton(onClick = onReadM5) {
-                    Icon(Icons.Default.Usb, contentDescription = null)
-                    Spacer(Modifier.width(8.dp))
-                    Text(tr("Read from M5Stack", "Vom M5Stack lesen"))
+                Row {
+                    TextButton(onClick = onReadM5) {
+                        Icon(Icons.Default.Usb, contentDescription = null)
+                        Spacer(Modifier.width(8.dp))
+                        Text(tr("Read from M5Stack", "Vom M5Stack lesen"))
+                    }
+                    TextButton(onClick = onLcd349) {
+                        Icon(Icons.Default.Speed, contentDescription = null)
+                        Spacer(Modifier.width(8.dp))
+                        Text(tr("Rx tester (LCD 3.49)", "Rx-Prüfgerät (LCD 3.49)"))
+                    }
                 }
             }
             if (m5Profiles.isNotEmpty()) {

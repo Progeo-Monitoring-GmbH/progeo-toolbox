@@ -33,6 +33,9 @@ import androidx.savedstate.read
 import com.progeo.toolbox.ui.bundles.BundlesScreen
 import com.progeo.toolbox.ui.flash.FlashScreen
 import com.progeo.toolbox.ui.home.HomeScreen
+import com.progeo.toolbox.ui.dragino.DraginoScreen
+import com.progeo.toolbox.ui.lcd349.Lcd349ListScreen
+import com.progeo.toolbox.ui.lcd349.Lcd349ProfileScreen
 import com.progeo.toolbox.ui.m5.M5ProfileScreen
 import com.progeo.toolbox.ui.m5.M5ReadScreen
 import com.progeo.toolbox.ui.monitor.MonitorScreen
@@ -103,8 +106,10 @@ fun AppNavigation() {
                     onFlash = { nav.navigate("flash") },
                     onBundles = { nav.navigate(Tab.BUNDLES.route) },
                     onPhotos = { nav.navigate("photos") },
+                    onDragino = { nav.navigate("dragino") },
                 )
             }
+            composable("dragino") { DraginoScreen(onBack = { nav.popBackStack() }) }
             composable(Tab.BUNDLES.route) { BundlesScreen() }
             composable(Tab.PROFILES.route) {
                 ProfilesScreen(
@@ -114,6 +119,21 @@ fun AppNavigation() {
                     onFlash = { id -> nav.navigate("flash?profile=$id") },
                     onOpenM5 = { id -> nav.navigate("m5/$id") },
                     onReadM5 = { nav.navigate("m5-read") },
+                    onLcd349 = { nav.navigate("lcd349") },
+                )
+            }
+            composable("lcd349") {
+                Lcd349ListScreen(
+                    onOpen = { id -> nav.navigate("lcd349/$id") },
+                    onNew = { nav.navigate("lcd349/new") },
+                    onBack = { nav.popBackStack() },
+                )
+            }
+            composable("lcd349/{id}") { e ->
+                Lcd349ProfileScreen(
+                    id = e.arg("id")?.takeIf { it != "new" },
+                    onBack = { nav.popBackStack() },
+                    onSaved = { id -> nav.navigate("lcd349/$id") { popUpTo("lcd349") } },
                 )
             }
             composable("profile/{id}") { e ->

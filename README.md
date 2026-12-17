@@ -8,6 +8,8 @@
   - Flashes LUA_WLAN firmware onto smartex microBOX boards (ESP8266/NodeMCU) over USB-OTG.
   - Sets up and updates Teltonika routers (RUT241/986/901) over their web API.
   - Services M5Stack CoreS3 devices running the ProGeo MicroPython firmware.
+  - Configures Rx testers (Waveshare ESP32-S3-Touch-LCD-3.49) with settings stored on the backend.
+  - Configures Dragino PS-NB sensors (smartex io point sensor) for 1NCE with AT commands, with a CSV protocol.
 - **App ID:** `com.progeo.toolbox` on both platforms. The Kotlin packages are `com.progeo.toolbox` as well. Users of the old app move their data with the encrypted backup (*Settings → Backup*).
 - **Debug builds** install as `com.progeo.toolbox.develop` with a grey icon, next to the Play app on the same device, each with its own data. For adb, give the classes in full: `com.progeo.toolbox.develop/com.progeo.toolbox.MainActivity`.
 - **Build:**
@@ -104,3 +106,23 @@ The CoreS3 runs the ProGeo MicroPython firmware ([m5-stack](https://github.com/P
   - The app copies changed files as `.new` and checks each one by SHA-256. Only then does it switch to the new files, so an interrupted update leaves the old firmware running.
   - The app never soft-resets the M5, because that would stop the firmware's watchdog timer.
 - **Status:** not yet tested on a real CoreS3.
+
+## Rx tester (ESP32-S3-Touch-LCD-3.49)
+
+The Rx tester runs the firmware from [ESP32S3_LCD349_Rx](https://github.com/Progeo-Monitoring-GmbH/ESP32S3_LCD349_Rx) (2.2.0 or newer). The app manages its settings under *Profiles → Rx tester (LCD 3.49)*.
+
+- **What a config holds:** only the settings the firmware keeps in its NVS and sets by serial command: upload server URL, bearer token, up to 5 Wi-Fi networks, mode (`werk`/`baustelle`, or leave as is). Plus the project number, which the backend needs for access checks; it is not written to the device. Calibration, measurement counter and everything in `config.h` are left alone.
+- **Server:** configs are backend profiles of kind `lcd349` (`GET`/`PUT`/`DELETE v1/flasher/profiles/`). The list loads when the screen opens. A save goes to the phone first and is sent right away, or with the next sync when offline. A 409 shows both versions; the user keeps theirs or takes the server's.
+- **Writing to the device:** over native USB at 115200 baud with the firmware's own commands (`server`, `token`, `wlan clear`, `wlan add`, `mode`). Each command is confirmed by its log line, then the app reads everything back. No reset, no firmware flash.
+- **Code:** `core/.../lcd349/` (config, serial installer), `shared/.../lcd349/` (store, sync, USB session), `shared/.../ui/lcd349/`.
+- **Status:** tested against a simulated device only, not yet on real hardware.
+
+## Dragino PS-NB
+
+The home screen card *Dragino PS-NB sensors* sets point sensors to the 1NCE network. The firmware is not changed. The same flow, for a PC, is `tools/dragino-ps-nb.html` (Chrome or Edge, Web Serial).
+
+- **Cable:** USB-TTL with a Silicon Labs CP210x (vendor `10C4`) at 9600 8N1. Other adapters are ignored. Jumper on the Dragino; Dragino plug from the left GND – RX – TX, cable GND – TX – RX. No answer at all: RX and TX are swapped.
+- **Per sensor:** PIN (label in the box) on its own line, then `AT+CFG` (model, firmware, IMEI), then the commands in `Dragino.COMMANDS`, then `ATZ` and up to 300 s for `Upload data successfully`. A firmware other than `v1.2.5` is noted; the run goes on. The port stays open for the next sensor.
+- **Protocol:** one line per sensor, also for failed runs, encrypted on the phone (it holds the PINs). *CSV exportieren* writes `;`-separated UTF-8 with BOM: `datum;imei;iccid;pin;modell;version;konfig_ok;upload_ok;bemerkung`.
+- **Code:** `core/.../dragino/` (flow, CSV), `shared/.../dragino/` (USB session, protocol), `shared/.../ui/dragino/`. Keep the commands in step with the constants at the top of the HTML file.
+- **Status:** tested against a simulated sensor only, not yet on real hardware.

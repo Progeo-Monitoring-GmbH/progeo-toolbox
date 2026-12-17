@@ -43,8 +43,8 @@ class BoardConfigReader(private val usb: SerialPorts, private val session: Flash
         if (session.portBusy()) {
             throw FlasherException(
                 tr(
-                    "An M5 job holds the USB port. Wait until it has finished.",
-                    "Ein M5-Auftrag belegt den USB-Port. Warte, bis er fertig ist.",
+                    "Another job (M5, tester or Dragino) holds the USB port. Wait until it has finished or end it.",
+                    "Ein anderer Auftrag (M5, Prüfgerät oder Dragino) belegt den USB-Port. Warte, bis er fertig ist, oder beende ihn.",
                 ),
             )
         }

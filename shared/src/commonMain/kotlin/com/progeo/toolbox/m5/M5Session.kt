@@ -68,6 +68,9 @@ class M5Session(
 
     val isActive: Boolean get() = _state.value.running
 
+    /** Another job besides a LUA flash holds the USB port (the tester session). */
+    var portBusy: () -> Boolean = { false }
+
     private fun log(line: String) = _state.update { it.copy(log = (it.log + line).takeLast(MAX_LOG)) }
 
     fun clear() {
@@ -100,7 +103,7 @@ class M5Session(
     }
 
     private suspend fun run(request: M5Job) {
-        if (flash.isActive) {
+        if (flash.isActive || portBusy()) {
             throw FlasherException(
                 tr(
                     "A flash job holds the USB port. Finish or cancel it first.",
